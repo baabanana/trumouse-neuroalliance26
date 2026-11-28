@@ -53,7 +53,7 @@ The behaviour figures use the result files of record `20261117_100224_34e313`. T
 Trumouse MCP (public demo server `https://demo-api.murinova.com/trumouse/mcp`, no login; setup at
 https://neuroalliance26.murinova.com/#connect):
 
-1. `list_devices` - find the device that holds this record;
+1. `list_devices` - find the device that holds this record (`demo-pro` on the demo server);
 2. `list_records` - find the record id on that device;
 3. `list_files(path="derived/results", with_links=true)` - get short-lived download links for the result files.
 4. `list_files(path="", with_links=true)` - `record.json` (and the optional `acceptance.json`) sit at the record's top level; `arena/photo.png` is under `path="arena"`.
@@ -121,7 +121,7 @@ uv run behavior/make_paper_figures.py --data-dir path/to/record_results --out-di
     --record-id 20261117_100224_34e313 --formats png,svg --min-width-px 2400
 
 # optional: the exploratory and data-quality figures of a record
-uv run behavior/make_figures.py --device DEVICE_NAME --record-id 20261117_100224_34e313 \
+uv run behavior/make_figures.py --device demo-pro --record-id 20261117_100224_34e313 \
     --data-dir path/to/record_results --out-dir out/record_figures
 ```
 
