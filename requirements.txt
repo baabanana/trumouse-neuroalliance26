@@ -1,0 +1,16 @@
+# Versions used to render the published figures (Python 3.11.14, resolved by `uv run` from the
+# inline script metadata of the three scripts). scipy is needed only by the behaviour scripts.
+matplotlib==3.11.2
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.17.1
+# transitive dependencies
+contourpy==1.3.3
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+packaging==26.4
+pillow==13.0.0
+pyparsing==3.3.3
+python-dateutil==4.0.0
+tzdata==2026.6

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# data (never commit)
+data/
+data_*/
+figdata/
+*_figdata_*/
+*.csv
+*.csv.gz
+*.npz
+*.json
+
+# outputs
+out/
+out_*/
+figures/
+figures_*/
+*.png
+*.pdf
+*.svg
+
+# OS / editor
+.DS_Store
