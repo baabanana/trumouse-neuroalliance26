@@ -6,7 +6,8 @@ The repository holds code only: no data and no images.
 | Script | What it makes |
 |---|---|
 | `identity/make_identity_figures.py` | Identity-accuracy figures for a 4-minute, hand-annotated recording ("rec1", 0:00-4:00): Trumouse against generic trackers, published tracking tools and a video foundation model. |
-| `behavior/make_paper_figures.py` | Behaviour figures for one multi-day record: test-retest scatter (Figure 2) and the 48-hour ethogram with hourly activity (Figure 4). It also still draws an earlier night-by-night figure (`Figure3_habituation`) that is not used on the poster or the web page; its trend does not hold over the longer, multi-record run. |
+| `behavior/make_paper_figures.py` | Behaviour figures for one multi-day record: test-retest scatter (Figure 2) and the ethogram with hourly activity (Figure 4; 48 hours by default, 96 hours on the web page). It also still draws an earlier night-by-night figure (`Figure3_habituation`) that is not used on the poster or the web page; its trend does not hold over the longer, multi-record run. |
+| `behavior/make_stability_all.py` | Test-retest agreement for all 24 per-mouse behavioural metrics (locomotion, space use, social): a summary dot plot of CCC and Spearman ρ, and one scatter plot per metric. Reuses the loader and definitions of `make_paper_figures.py` and reproduces Figure 2 for its four metrics. |
 | `behavior/make_figures.py` | Loader and processing code used by `make_paper_figures.py`. Run on its own, it draws a full set of exploratory and data-quality figures for a record, and it contains an optional downloader. |
 
 ## Output figures and the functions that draw them
@@ -33,7 +34,7 @@ Shared helpers: `row_table` (per-row % correct), `rolling_correct` (rolling accu
 |---|---|---|---|
 | `Figure2_test_retest` | Nights 1-2 vs nights 3-4, four metrics, CCC and Spearman | `draw_fig2_joint` | `recompute`, `fig2_prepare` |
 | `Figure3_habituation` | Earlier draft, not used on the poster or web page: time in four regions, night by night (one record only) | `draw_fig3c` | `recompute`, `fig3_prepare` |
-| `Figure4_ethogram` | Where each mouse was (1-min bins) and distance per hour, 48 h | `draw_fig4` | `recompute_ethogram`, `fig4_prepare` |
+| `Figure4_ethogram` | Where each mouse was (1-min bins) and distance per hour. 48 h by default (2026-11-18 12:00 → 2026-11-20 12:00); the window and the canvas width are set with `--fig4-start`, `--fig4-end`, `--fig4-width-mm` (the web page shows 96 h) | `draw_fig4` | `recompute_ethogram`, `fig4_prepare` |
 
 With `--variants` the script also draws the alternative layouts `Figure2_vC`, `Figure2_vC_nolegend`, `Figure2_vD`
 (`draw_fig2`), `Figure2_vE`, `Figure2_vF` (`draw_fig2_joint`), `Figure3_vA`, `Figure3_vB` (`draw_fig3`) and
@@ -44,6 +45,20 @@ Statistics tables written next to the figures: `fig2_stats.csv` (from `fig2_prep
 
 Loading and processing come from `behavior/make_figures.py`: `load`, `exclude_mice`, `build_grid`, `check_timeline`,
 `set_region_source` / `sample_timeline`, `nights`, `hourly_table`, `stays`, `mouse_hour_feature`.
+
+### `behavior/make_stability_all.py`
+
+| Output file | Content | Drawn by | Data prepared by |
+|---|---|---|---|
+| `stability-all-metrics` | CCC (95% bootstrap CI) and Spearman ρ for every metric, grouped by domain, with BH q | `draw_summary` | `recompute`, `prepare` |
+| `stability-all-metrics-scatter` | One nights 1-2 vs nights 3-4 scatter per metric | `draw_scatter` | `recompute`, `prepare` |
+
+`recompute` caches each mouse's mean over nights 1-2 and over nights 3-4, per metric, in `stability_all_data.csv`; `prepare` writes `stability_all_stats.csv` with every metric's definition, the statistics and the excluded features with reasons. With `--fig2-stats PATH/fig2_stats.csv`, `check_fig2` stops with an error unless the four Figure 2 metrics reproduce that file exactly.
+
+```bash
+uv run behavior/make_stability_all.py --data-dir path/to/record_results --out-dir out/stability_all \
+    --record-id 20261117_100224_34e313 --recompute --formats png,svg --min-width-px 2400
+```
 
 ## Inputs
 
@@ -120,6 +135,11 @@ uv run identity/make_identity_figures.py --data-dir path/to/figdata --out-dir ou
 uv run behavior/make_paper_figures.py --data-dir path/to/record_results --out-dir out/web_behavior \
     --record-id 20261117_100224_34e313 --formats png,svg --min-width-px 2400
 
+# the 4-day (96-h) ethogram shown on the web page: Figure 4 only, twice the hours on a canvas about twice as wide
+uv run behavior/make_paper_figures.py --data-dir path/to/record_results --out-dir out/web_behavior_4day \
+    --record-id 20261117_100224_34e313 --only fig4 --formats png,svg --min-width-px 2400 \
+    --fig4-start "2026-11-17 12:00" --fig4-end "2026-11-21 12:00" --fig4-width-mm 347
+
 # optional: the exploratory and data-quality figures of a record
 uv run behavior/make_figures.py --device demo-pro --record-id 20261117_100224_34e313 \
     --data-dir path/to/record_results --out-dir out/record_figures
@@ -143,7 +163,10 @@ The figures are designed in Arial; when Arial is not installed, matplotlib falls
 text widths change slightly.
 
 `make_paper_figures.py` also takes `--only fig2|fig3|fig4`, `--variants`, `--recompute`, `--recompute-ethogram` and an
-optional `--device` (checked against `record.json` when given). `make_figures.py` requires `--device` and
+optional `--device` (checked against `record.json` when given). The Figure 4 window is set with `--fig4-start` and
+`--fig4-end` (record-local time, whole hours, `"YYYY-MM-DD HH:MM"`; default 2026-11-18 12:00 → 2026-11-20 12:00, 48 h)
+and its canvas width with `--fig4-width-mm` (default 183; 347 keeps the same width per hour for 96 h). The time axis,
+the dark-phase bars and the peak annotation follow the window; with the defaults the figure is unchanged. `make_figures.py` requires `--device` and
 `--record-id`, and can download the result files first:
 
 ```bash

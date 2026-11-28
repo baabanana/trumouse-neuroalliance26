@@ -14,7 +14,7 @@ system_corrections_vs_gold.csv and methods/*.csv (one per-second raster per comp
 Fig A  per-mouse identity timeline (raster), one block per run in RASTER_MAIN
 Fig B  alluvial "what happens to identity across a contact" + event counts
 Fig C  per-mouse frame-level identity accuracy
-Fig S1 trackers run on the same v4 detections (methods/G0x.csv, X03.csv): rasters for RASTER_S1, summary lines SUMMARY_S1
+Fig S1 trackers run on the same YOLO26x detections (methods/G0x.csv, X03.csv): rasters for RASTER_S1, summary lines SUMMARY_S1
 Fig S2 published animal-tracking tools (methods/M01, M02, M04): RASTER_S2 / SUMMARY_S2
 Fig S3 general-purpose video foundation models (methods/M05): RASTER_S3 / SUMMARY_S3
 Fig D  main comparison: rasters for FIGE_RASTER + one summary line per method
@@ -68,7 +68,7 @@ RUNS: dict[str, dict] = {
         label="Previous release", short="Previous", color="#8C6BB1",
         stat="85.9% correct",
     ),
-    # Trackers run on the same v4 detections (Fig. S1): generic multi-object trackers, no RFID, first-seen
+    # Trackers run on the same YOLO26x detections (Fig. S1): generic multi-object trackers, no RFID, first-seen
     # mapping (methods/G0x.csv). Block titles carry the hard-coded frame-level numbers
     # (same format as S2/S3); expect_per_second is checked against the per-second raster.
     # One muted ochre + line styles: validated vs Trumouse blue and no-RFID dark grey
@@ -88,7 +88,7 @@ RUNS: dict[str, dict] = {
         stat="41.5% correct (frame-level, first-seen; 61.9% with optimal mapping) \u00b7 contact continuity 82.0%",
         expect_per_second=(40.1, 56.4),
     ),
-    # TRex tracker on v4 boxes (methods/X02.csv). TRex's visual identification (auto_train)
+    # TRex tracker on YOLO26x boxes (methods/X02.csv). TRex's visual identification (auto_train)
     # crashed in this version, so this is frame-to-frame tracking only. Dotted ochre
     # (the pattern OC-SORT used while it was drawn).
     "X02_trex_v4det_firstseen": dict(
@@ -97,7 +97,7 @@ RUNS: dict[str, dict] = {
         stat="58.5% correct (frame-level, first-seen; 74.9% with optimal mapping) \u00b7 contact continuity 88.4%",
         expect_per_second=(56.1, 42.8, 1.1), expect_counts=(958, 731, 18),
     ),
-    # SLEAP tracker module (Nat. Methods 2022) on v4 boxes + keypoints (methods/X03.csv).
+    # SLEAP tracker module (Nat. Methods 2022) on YOLO26x boxes + keypoints (methods/X03.csv).
     # Dash-dot-dot: a pattern not used by PUB_STYLE.
     "X03_sleap_tracker_v4det_firstseen": dict(
         label="SLEAP tracker", short="SLEAP trk", color="#A8842C", ls=(0, (6, 1.3, 1, 1.3, 1, 1.3)), lw=0.7,
@@ -135,7 +135,7 @@ RUNS: dict[str, dict] = {
         expect_per_second=(19.6, 72.5, 7.9), expect_counts=(335, 1237, 135),
     ),
     # General-purpose video foundation models (Fig. S3). SAM 2.1: official
-    # SAM2VideoPredictor (hiera_large), prompted once with the 16 v4 boxes on frame 0,
+    # SAM2VideoPredictor (hiera_large), prompted once with the 16 YOLO26x boxes on frame 0,
     # no re-prompting; methods/M05.csv.
     "M05_sam21_v4prompt_firstseen": dict(
         label="SAM 2.1 (video predictor)", short="SAM 2.1", **PUB_STYLE[3],
@@ -153,7 +153,7 @@ FIGE_STAT = {"B02_v4_rules_RFID":
 # summary-panel methods grouped by category: rows of (group title, [(run id, end label), ...]).
 # All 12 curves are labelled directly at the right end (FIGE_LABELS); FIGE_KEY explains the colours.
 FIGE_LEGEND = [
-    [("Trackers on v4 detections:", [
+    [("Trackers on YOLO26x detections:", [
         ("X02_trex_v4det_firstseen", "TRex tracker\u2021"), ("G01_bytetrack_v4det_firstseen", "ByteTrack"),
         ("G03_ocsort_v4det_firstseen", "OC-SORT"), ("G02_botsort_v4det_firstseen", "BoT-SORT"),
         ("X03_sleap_tracker_v4det_firstseen", "SLEAP tracker")])],
@@ -166,7 +166,7 @@ FIGE_DIRECT = ["B02_v4_rules_RFID", "B03_v4_noRFID_firstseen"]
 FIGE_SUMMARY = [rid for row in FIGE_LEGEND for _, items in row for rid, _ in items] + FIGE_DIRECT[::-1]
 FIGE_LABELS = {rid: lab for row in FIGE_LEGEND for _, items in row for rid, lab in items}
 FIGE_LABELS.update({"B02_v4_rules_RFID": "Trumouse", "B03_v4_noRFID_firstseen": "No RFID"})
-FIGE_KEY = [("#A8842C", "trackers on v4 detections"), ("#AA4499", "published full pipelines"),
+FIGE_KEY = [("#A8842C", "trackers on YOLO26x detections"), ("#AA4499", "published full pipelines"),
             ("#2E9E83", "general video model")]
 FIGE_LW = {"B02_v4_rules_RFID": 1.6, "B03_v4_noRFID_firstseen": 1.0}   # every other line 0.7 pt
 FIGE_NOTES = ["\u2021 TRex: visual identification failed (software error); tracking only."]
@@ -178,11 +178,11 @@ FIGE_NOTES = ["\u2021 TRex: visual identification failed (software error); track
 # Coverage = matched_share, % of reference boxes matched at IoU >= 0.3.
 # OVERVIEW_CI = 95% CI of the first-seen value (10-s block bootstrap, 24 blocks, 2,000 resamples).
 OVERVIEW = [
-    dict(group="Trumouse (v4 + RFID rules)", color="#0072B2", rows=[
+    dict(group="Trumouse (YOLO26x + RFID rules)", color="#0072B2", rows=[
         ("Trumouse", "B02_v4_rules_RFID", None, 87.9, 91.5, 97.3)]),
-    dict(group="Same v4 tracker, no RFID", color="#3A3A3A", short="No RFID", rows=[
-        ("v4 tracker, no RFID", "B03_v4_noRFID_firstseen", 66.6, 51.4, 91.5, 97.3)]),
-    dict(group="Trackers on v4 detections", color="#A8842C", short="Trackers on v4", rows=[
+    dict(group="Same YOLO26x tracker, no RFID", color="#3A3A3A", short="No RFID", rows=[
+        ("YOLO26x tracker, no RFID", "B03_v4_noRFID_firstseen", 66.6, 51.4, 91.5, 97.3)]),
+    dict(group="Trackers on YOLO26x detections", color="#A8842C", short="Trackers on YOLO26x", rows=[
         ("TRex tracker\u2020", "X02_trex_v4det_firstseen", 74.9, 58.5, 88.4, 96.0),
         ("ByteTrack", "G01_bytetrack_v4det_firstseen", 64.3, 52.3, 88.1, 96.4),
         ("BoT-SORT", "G02_botsort_v4det_firstseen", 57.8, 44.8, 84.0, 96.0),
@@ -208,7 +208,7 @@ OVERVIEW_TRUMOUSE = "B02_v4_rules_RFID"            # drawn with a solid capped C
 OVERVIEW_NOTE = "\u2020 TRex visual identification failed (software error); tracking only."
 OVERVIEW_CI_NOTE = ("Bars: 95% CI of the first-seen value, 10-s block bootstrap (24 blocks, 2,000 resamples). "
                     "Group curves in b: median across the group's methods at each time point.")
-# Supplementary Fig. S1 (trackers run on the same v4 detections): raster blocks, and the lines of its summary panel
+# Supplementary Fig. S1 (trackers run on the same YOLO26x detections): raster blocks, and the lines of its summary panel
 # Ordered by per-second correct, high to low. OC-SORT (G03) keeps its RUNS entry but is
 # not drawn (space); it is reported in the text table only.
 RASTER_S1 = ["X02_trex_v4det_firstseen", "G01_bytetrack_v4det_firstseen", "G02_botsort_v4det_firstseen",
@@ -226,20 +226,20 @@ S2_NOTES = [
     "DeepLabCut tracklet stitching reconstructed only 14 of 19 tracks on this video (\u2264 14 boxes per frame); "
     "76.4% of gold-standard boxes matched. Its transformer re-ID did not improve results (17.3% first-seen; not shown).",
     "SLEAP (full pipeline): top-down model trained on our keypoints; detector misses animals in huddles "
-    "(median 13 boxes per frame vs 16.4 for v4; 17 tracks built); 73.1% of gold-standard boxes matched.",
+    "(median 13 boxes per frame vs 16.4 for YOLO26x; 17 tracks built); 73.1% of gold-standard boxes matched.",
 ]
 # Supplementary Fig. S3: general-purpose video segmentation / tracking models
 RASTER_S3 = ["M05_sam21_v4prompt_firstseen"]
 SUMMARY_S3 = ["B02_v4_rules_RFID", "B03_v4_noRFID_firstseen"] + RASTER_S3
 S3_NOTES = [
-    "Prompted once with v4 boxes on frame 0 (16 mice; 3 never prompted), no re-prompting. Masks progressively "
+    "Prompted once with YOLO26x boxes on frame 0 (16 mice; 3 never prompted), no re-prompting. Masks progressively "
     "collapse onto the same animals (~14 distinct objects in 0\u201330 s, ~10 after 30 s), leaving many mice "
     "without a mask (no ID). 59.0% of gold-standard boxes matched.",
 ]
 S1_DAGGER_SUFFIX = " 3 tags without gold standard not shown."
 S1_NOTES = [
-    "Trackers run on the same v4 detections (ByteTrack, BoT-SORT, SLEAP tracker on v4 boxes and keypoints, "
-    "TRex tracker on v4 boxes); identity assigned once at first appearance (no RFID). "
+    "Trackers run on the same YOLO26x detections (ByteTrack, BoT-SORT, SLEAP tracker on YOLO26x boxes and keypoints, "
+    "TRex tracker on YOLO26x boxes); identity assigned once at first appearance (no RFID). "
     "TRex visual identification not applied (software error in auto_train). "
     "OC-SORT omitted for space (41.5% correct, frame-level, first-seen; 61.9% with optimal mapping).",
 ]
@@ -938,7 +938,7 @@ def fig_overview(raster: pd.DataFrame, out_dir: Path, stem: str):
     n_rows = sum(len(g["rows"]) for g in OVERVIEW)
     a_top = 13.0
     a_h = n_rows * row_h + len(OVERVIEW) * head_h + (len(OVERVIEW) - 1) * grp_gap
-    b_title, b_h = 13.5, 36.0
+    b_title, b_h = 15.0, 36.0                       # title row + two legend rows above panel b
     H = a_top + a_h + 9.5 + 2.0 + b_title + b_h + 15.0
     sh = Sheet(W2, H)
     cv = sh.cv
@@ -1006,7 +1006,7 @@ def fig_overview(raster: pd.DataFrame, out_dir: Path, stem: str):
     sh.text(6.0, yb + 3.2, "Mice with correct identity over time", fontsize=7, fontweight="bold", ha="left")
     sh.text(W2 - 3.0, yb + 3.2, f"share of mice with gold standard, {SUMMARY_WINDOW_S}-s centred rolling window",
             fontsize=6, color=INK2, ha="right")
-    bL, bR = 19.0, 22.0
+    bL, bR = 19.0, 25.5                             # right margin holds the direct labels (longest: "Trackers on YOLO26x")
     ax = sh.axes(bL, yb + b_title, W2 - bL - bR, b_h)
     have = set(raster.run)
     curves, legend, stats = [], [], {}
@@ -1040,8 +1040,13 @@ def fig_overview(raster: pd.DataFrame, out_dir: Path, stem: str):
     ax.set_ylabel("Correct (%)", labelpad=2)
     ax.set_xticks(np.arange(0, 241, 30)); ax.set_xticks(np.arange(0, 241, 10), minor=True)
     ax.set_xlabel("Time (s)", labelpad=1.5)
-    sh.legend_row(6.0, yb + 8.4, legend + [("patch", dict(fc="#CFCFCF"), "band: min\u2013max")], gap=2.2,
-                  fontsize=5.5)
+    items = legend + [("patch", dict(fc="#CFCFCF"), "band: min\u2013max")]
+    cut = (len(items) + 1) // 2                     # two rows: the group names are too long for one
+    dpi0 = sh.fig.dpi
+    sh.fig.set_dpi(300)                             # measure the long labels at the output dpi (hinting changes widths)
+    sh.legend_row(6.0, yb + 7.8, items[:cut], gap=3.0, fontsize=5.5)
+    sh.legend_row(6.0, yb + 10.8, items[cut:], gap=3.0, fontsize=5.5)
+    sh.fig.set_dpi(dpi0)
     y0 = yb + b_title                               # direct labels at the right end
     curves.sort(key=lambda c_: -c_[0])
     y_true = [y0 + b_h * (1 - c_[0] / 103) for c_ in curves]

@@ -4,7 +4,7 @@
 # dependencies = ["numpy>=1.24", "pandas>=2.0", "matplotlib>=3.8", "scipy>=1.10"]
 # ///
 """Paper figures for one Trumouse record: Figure 2 (test-retest: nights 1-2 vs nights 3-4, 2 x 2 panels),
-Figure 3 (night-by-night change in four regions, four stacked panels) and Figure 4 (48-h ethogram + hourly activity).
+Figure 3 (night-by-night change in four regions, four stacked panels) and Figure 4 (ethogram + hourly activity; 48 h by default).
 Layout follows the Nature final-artwork rules: Arial, text 5-7 pt, panel letters 8 pt bold, line widths 0.25-1 pt,
 TrueType fonts embedded in the PDF (fonttype 42), PNG at 600 dpi or more.
 
@@ -17,6 +17,13 @@ DATA holds the result files of the record (see make_figures.py). The data caches
 ethogram_data.npz, mouse_colors.json), the statistics tables and the figures are all written to OUT.
 --formats picks the file types (png, pdf, svg); --min-width-px raises the PNG resolution. Neither changes the layout,
 the fonts or anything that is drawn.
+
+Figure 4 covers 2026-11-18 12:00 -> 2026-11-20 12:00 (48 h) at 183 mm by default. --fig4-start and --fig4-end move the window
+(record-local time, whole hours, "YYYY-MM-DD HH:MM"); --fig4-width-mm sets the canvas width. The time axis, the dark-phase
+bars and the peak annotation follow the window. A 96-h version with the same width per hour as the default:
+
+    uv run make_paper_figures.py --data-dir DATA --out-dir OUT --record-id RECORD --only fig4 \
+        --fig4-start "2026-11-17 12:00" --fig4-end "2026-11-21 12:00" --fig4-width-mm 347
 """
 from __future__ import annotations
 
@@ -48,9 +55,13 @@ FIG3_REGIONS = [  # (key, panel title, kind)
 ]
 
 
-def configure(out_dir, formats=("png", "pdf"), min_width_px=0) -> None:
-    """Set the output / cache directory and the output options used by save()."""
-    global OUT, ETHO_NPZ, MOUSE_COLORS_JSON, FORMATS, MIN_WIDTH_PX
+def configure(out_dir, formats=("png", "pdf"), min_width_px=0, fig4_window=None, fig4_width_mm=None) -> None:
+    """Set the output / cache directory, the output options used by save() and the Figure 4 window / width (None = default)."""
+    global OUT, ETHO_NPZ, MOUSE_COLORS_JSON, FORMATS, MIN_WIDTH_PX, FIG4_WINDOW, FIG4_W
+    if fig4_window is not None:
+        FIG4_WINDOW = tuple(fig4_window)
+    if fig4_width_mm is not None:
+        FIG4_W = float(fig4_width_mm)
     OUT = Path(out_dir)
     ETHO_NPZ = OUT / "ethogram_data.npz"
     MOUSE_COLORS_JSON = OUT / "mouse_colors.json"
@@ -694,8 +705,9 @@ def draw_fig3c(name, res, xs, dates):
 
 
 # ================================================================ Figure 4
-FIG4_W = 183.0                                 # mm (Nature double column)
-FIG4_WINDOW = ("2026-11-18 12:00", "2026-11-20 12:00")     # local time: 48 h, two complete dark phases with daytime on either side
+FIG4_W = 183.0                                 # mm (Nature double column); set from --fig4-width-mm
+FIG4_WINDOW = ("2026-11-18 12:00", "2026-11-20 12:00")     # local time: 48 h, two complete dark phases with daytime on either side;
+                                               # set from --fig4-start / --fig4-end
 FIG4_BIN = 60                                  # s per ribbon column (colour = the category with the most seconds in the bin)
 FIG4_FAMILIES = [  # (heading, [(category, colour)]): one hue family per function, Okabe–Ito based
     ("Ingestive", [("Food", "#E69F00"), ("Water", "#56B4E9")]),
@@ -715,6 +727,8 @@ def fig4_prepare():
         sys.exit(f"{ETHO_NPZ.name} has no hourly distance: run with --recompute-ethogram")
     tz, mice, cats = str(z["tz"]), [str(m) for m in z["mice"]], [str(c) for c in z["categories"]]
     t0, t1 = (int(pd.Timestamp(t, tz=tz).timestamp()) for t in FIG4_WINDOW)
+    if t1 <= t0 or t0 % 3600 or t1 % 3600:
+        sys.exit("Figure 4 window: the start and the end must be on whole hours, with the end after the start")
     grid = z["grid"]
     if grid[0] > t0 or grid[-1] < t1 - 1:
         sys.exit("Figure 4 window is not fully inside the record")
@@ -728,7 +742,7 @@ def fig4_prepare():
     edges = np.flatnonzero(np.diff(np.r_[False, ~light, False].astype(np.int8)))
     dark = [((a) / 3600, (b) / 3600) for a, b in zip(edges[::2], edges[1::2])]   # hours from the start of the window
     hsel = (z["hour_unix"] >= t0) & (z["hour_unix"] < t1)
-    dist = np.nan_to_num(z["dist_m"][:, hsel])                               # mice × 48 hours, m
+    dist = np.nan_to_num(z["dist_m"][:, hsel])                               # mice × hours of the window, m
     n = np.bincount(sec.ravel(), minlength=len(cats))
     shares = pd.DataFrame({"category": cats, "pct_of_mouse_time": n / n.sum() * 100,
                            "pct_of_tracked_time": np.where(np.arange(len(cats)) == ETHO_UNTRK, np.nan, n / (n.sum() - n[ETHO_UNTRK]) * 100)})
@@ -736,7 +750,8 @@ def fig4_prepare():
 
 
 def draw_fig4(name):
-    """a: where each mouse was (one ribbon per mouse, 1-min bins); b: distance per hour, stacked by mouse. 48 h, shared time axis."""
+    """a: where each mouse was (one ribbon per mouse, 1-min bins); b: distance per hour, stacked by mouse. Shared time axis over FIG4_WINDOW
+    (48 h by default)."""
     from matplotlib.colors import to_rgb
     from matplotlib.patches import Rectangle
     P = fig4_prepare()
@@ -810,8 +825,10 @@ def draw_fig4(name):
         bottom += P["dist"][i]
     k = int(bottom.argmax())
     peak_t = pd.Timestamp(P["t0"] + k * 3600, unit="s", tz="UTC").tz_convert(P["tz"])
-    axb.annotate(f"Peak {bottom[k]:,.0f} m ({peak_t:%b} {peak_t.day}, {peak_t:%H:%M})", (k + 1.0, bottom[k]), xytext=(2.5, -1), textcoords="offset points",
-                 ha="left", va="top", fontsize=5.5, color=MUTED)
+    peak_right = (nh - k - 1) / nh * A >= 32        # mm free to the right of the peak bar; otherwise the label goes to its left
+    axb.annotate(f"Peak {bottom[k]:,.0f} m ({peak_t:%b} {peak_t.day}, {peak_t:%H:%M})", (k + 1.0 if peak_right else k, bottom[k]),
+                 xytext=(2.5 if peak_right else -2.5, -1), textcoords="offset points", ha="left" if peak_right else "right", va="top",
+                 fontsize=5.5, color=MUTED)
     axb.set_xlim(0, nh)
     axb.set_ylim(0, bottom.max() * 1.06)
     axb.set_yticks(np.arange(0, bottom.max() * 1.06, 500))
@@ -845,12 +862,18 @@ def main():
     ap.add_argument("--formats", type=parse_formats, default=("png", "pdf"), help="comma-separated output formats: png, pdf, svg (default: png,pdf)")
     ap.add_argument("--min-width-px", type=int, default=0,
                     help="raise the PNG dpi of each figure so that it is at least this many pixels wide (never below 600 dpi; default 0 = off)")
+    ap.add_argument("--fig4-start", default=FIG4_WINDOW[0], metavar="\"YYYY-MM-DD HH:MM\"",
+                    help="start of the Figure 4 window, record-local time, on a whole hour (default: %(default)s)")
+    ap.add_argument("--fig4-end", default=FIG4_WINDOW[1], metavar="\"YYYY-MM-DD HH:MM\"",
+                    help="end of the Figure 4 window, record-local time, on a whole hour (default: %(default)s, i.e. 48 h)")
+    ap.add_argument("--fig4-width-mm", type=float, default=FIG4_W,
+                    help="canvas width of Figure 4 in mm (default: %(default)s; about 347 keeps the same width per hour for a 96-h window)")
     ap.add_argument("--recompute", action="store_true", help="recompute every data cache from the result files in --data-dir")
     ap.add_argument("--recompute-ethogram", action="store_true", help="recompute only ethogram_data.npz (Figure 4)")
     ap.add_argument("--only", choices=["fig2", "fig3", "fig4"], help="draw only this figure (the other figures and their statistics tables are left untouched)")
     ap.add_argument("--variants", action="store_true", help="also draw the alternative layouts (Figure2_vC ... vF, Figure3_vA ... vC)")
     a = ap.parse_args()
-    configure(a.out_dir, a.formats, a.min_width_px)
+    configure(a.out_dir, a.formats, a.min_width_px, (a.fig4_start, a.fig4_end), a.fig4_width_mm)
     OUT.mkdir(parents=True, exist_ok=True)
     want = {"fig2", "fig3", "fig4"} if a.only is None else {a.only}
     need23 = bool(want & {"fig2", "fig3"}) and (a.recompute or not (OUT / "fig2_data.csv").exists() or not (OUT / "fig3_data.csv").exists())
